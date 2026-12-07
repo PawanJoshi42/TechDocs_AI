@@ -1,0 +1,53 @@
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from app.services.document_service import process_uploaded_pdf
+
+router = APIRouter()
+
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+@router.post("/upload")
+async def upload_document(file: UploadFile = File(...)):
+
+    # Check file extension
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed."
+        )
+
+    # Read at most 10 MB + 1 byte
+    file_content = await file.read(MAX_FILE_SIZE + 1)
+
+    # Check whether the file is empty
+    if not file_content:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is empty."
+        )
+
+    # Check file size
+    if len(file_content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="File size exceeds the 10 MB limit."
+        )
+
+    try:
+        result = process_uploaded_pdf(
+            filename=file.filename,
+            file_content=file_content
+        )
+
+        return {
+            "message": "PDF uploaded and processed successfully.",
+            "document": result
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    finally:
+        await file.close()
