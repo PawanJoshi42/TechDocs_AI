@@ -13,6 +13,9 @@ __pycache__/
 data/uploads/*
 data/processed/*
 
+#Local Qdrant database
+data/qdrant
+
 # Evaluation outputs
 evaluation/results/*
 
