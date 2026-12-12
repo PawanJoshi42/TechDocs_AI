@@ -90,17 +90,28 @@ def store_chunks(chunks: list[dict], embeddings: list[list[float]]):
 
 def search_similar_chunks(
     query_embedding: list[float],
-    limit: int = 5
+    limit: int = 5,
+    document_id: str | None = None
 ):
-    """
-    Search for document chunks similar to a query embedding.
-    """
-
     client = get_qdrant_client()
+
+    # Search only inside the selected document when document_id is provided.
+    query_filter = None
+
+    if document_id:
+        query_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id)
+                )
+            ]
+        )
 
     results = client.query_points(
         collection_name=COLLECTION_NAME,
         query=query_embedding,
+        query_filter=query_filter,
         limit=limit,
         with_payload=True
     )
@@ -116,3 +127,4 @@ def search_similar_chunks(
         }
         for point in results.points
     ]
+
