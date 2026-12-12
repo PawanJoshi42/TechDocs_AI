@@ -13,12 +13,14 @@ try:
     print("\n--- Generated Answer ---")
     print(result["answer"])
 
-    print("\n--- Sources ---")
+    print("\n--- Verified Sources ---")
+
     for source in result["sources"]:
-        print(
-            f"{source['filename']} "
-            f"(Page {source['page_number']})"
-        )
+        print(f"Filename: {source['filename']}")
+        print(f"Page: {source['page_number']}")
+        print(f"Document ID: {source['document_id']}")
+        print(f"Chunk ID: {source['chunk_id']}")
+        print("-" * 40)
 
 finally:
     client = get_qdrant_client()

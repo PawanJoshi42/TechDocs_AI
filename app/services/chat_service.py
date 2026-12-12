@@ -37,11 +37,15 @@ def answer_question(
     answer = generate_response(prompt)
 
     # Collect unique source references.
+    
+    
+    # Build source references directly from retrieved chunks.
     sources = []
     seen_sources = set()
 
     for chunk in retrieved_chunks:
         source_key = (
+            chunk["document_id"],
             chunk["filename"],
             chunk["page_number"]
         )
@@ -50,11 +54,15 @@ def answer_question(
             seen_sources.add(source_key)
 
             sources.append({
+                "document_id": chunk["document_id"],
                 "filename": chunk["filename"],
-                "page_number": chunk["page_number"]
+                "page_number": chunk["page_number"],
+                "chunk_id": chunk["chunk_id"]
             })
 
     return {
-        "answer": answer,
-        "sources": sources
+        "answer":answer,
+        "sources":sources
     }
+
+
