@@ -4,7 +4,8 @@ def split_text_into_chunks(
     overlap: int = 150
 ) -> list[str]:
     """
-    Split text into overlapping chunks.
+    Split text into chunks while preserving line boundaries
+    and avoiding broken words.
     """
 
     if chunk_size <= 0:
@@ -15,19 +16,72 @@ def split_text_into_chunks(
             "Overlap must be non-negative and smaller than chunk size."
         )
 
+    if not text or not text.strip():
+        return []
+
+    # Convert the document into non-empty lines.
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+    # Split exceptionally long lines at word boundaries.
+    units = []
+
+    for line in lines:
+        if len(line) <= chunk_size:
+            units.append(line)
+            continue
+
+        words = line.split()
+        current_line = ""
+
+        for word in words:
+            candidate = f"{current_line} {word}".strip()
+
+            if len(candidate) > chunk_size and current_line:
+                units.append(current_line)
+                current_line = word
+            else:
+                current_line = candidate
+
+        if current_line:
+            units.append(current_line)
+
     chunks = []
+    current_units = []
+    current_length = 0
 
-    start = 0
+    for unit in units:
+        additional_length = len(unit) + (1 if current_units else 0)
 
-    while start < len(text):
+        if current_length + additional_length > chunk_size:
+            chunks.append("\n".join(current_units))
 
-        end = start + chunk_size
+            # Preserve a small amount of context from the previous chunk.
+            overlap_units = []
+            overlap_length = 0
 
-        chunk = text[start:end].strip()
+            for previous_unit in reversed(current_units):
+                required_length = len(previous_unit) + (
+                    1 if overlap_units else 0
+                )
 
-        if chunk:
-            chunks.append(chunk)
+                if overlap_length + required_length > overlap:
+                    break
 
-        start += chunk_size - overlap
+                overlap_units.insert(0, previous_unit)
+                overlap_length += required_length
+
+            current_units = overlap_units
+            current_length = overlap_length
+
+        additional_length = len(unit) + (1 if current_units else 0)
+        current_units.append(unit)
+        current_length += additional_length
+
+    if current_units:
+        chunks.append("\n".join(current_units))
 
     return chunks

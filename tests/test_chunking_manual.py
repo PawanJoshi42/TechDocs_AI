@@ -1,28 +1,31 @@
 from app.ingestion.chunker import split_text_into_chunks
-from app.ingestion.text_cleaner import clean_text
 
 sample_text = """
-FastAPI is a modern Python web framework.
+PROFESSIONAL SUMMARY
+Software developer with experience in Python and AI.
 
-It supports automatic API documentation.
+TECHNICAL SKILLS
+Programming: Python, JavaScript, HTML, CSS
+AI/ML: Machine Learning, Deep Learning, NLP, TensorFlow.
 
-It uses Pydantic for data validation.
+PROJECTS
+AI Resume Analyzer
+Developed an AI-powered application using Python and FastAPI.
 
-Dependencies can be declared using Depends().
+AGRO-CURE
+Built a plant disease classification system using TensorFlow and Flask.
 """
 
-cleaned = clean_text(sample_text)
-
 chunks = split_text_into_chunks(
-    cleaned,
-    chunk_size=80,
-    overlap=20
+    text=sample_text,
+    chunk_size=150,
+    overlap=40
 )
 
-print("Total chunks:", len(chunks))
+print("\n========== CHUNKER TEST ==========")
+print(f"Total chunks: {len(chunks)}")
 
 for index, chunk in enumerate(chunks, start=1):
-
     print(f"\n--- Chunk {index} ---")
-
+    print(f"Characters: {len(chunk)}")
     print(chunk)
