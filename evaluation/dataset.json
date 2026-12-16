@@ -38,5 +38,39 @@
     "answerable": false,
     "expected_evidence": [],
     "document_id": "90e195fa61a64b0b9adf0ff58d898733"
+  },
+
+  {
+  "question": "How many parallel attention heads does the base Transformer use?",
+  "answerable": true,
+  "expected_evidence": ["8 parallel attention layers"],
+  "document_id": "3c448743cff84cf49b7b0bff295edf28",
+  "answer_keywords": [["8", "eight"]]
+  },
+  {
+  "question": "Which optimizer was used to train the models?",
+  "answerable": true,
+  "expected_evidence": ["Adam"],
+  "document_id": "3c448743cff84cf49b7b0bff295edf28"
+  },
+  {
+  "question": "What BLEU score did the big model achieve on English-to-German translation?",
+  "answerable": true,
+  "expected_evidence": ["28.4"],
+  "document_id": "3c448743cff84cf49b7b0bff295edf28"
+  },
+  {
+  "question": "How does the paper encode the position of tokens?",
+  "answerable": true,
+  "expected_evidence": ["sine and cosine"],
+  "document_id": "3c448743cff84cf49b7b0bff295edf28",
+  "answer_keywords": [["sinusoid", "sine"]]
+  },
+  {
+  "question": "What accuracy did the Transformer achieve on ImageNet?",
+  "answerable": false,
+  "expected_evidence": [],
+  "document_id": "3c448743cff84cf49b7b0bff295edf28"
   }
 ]
+

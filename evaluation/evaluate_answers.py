@@ -1,6 +1,19 @@
 from app.services.chat_service import answer_question
 from app.retrieval.vector_store import get_qdrant_client
-from evaluation.evaluate_retrieval import load_dataset, check_evidence
+from evaluation.evaluate_retrieval import load_dataset, normalize
+
+
+def check_answer(answer, item):
+    groups = item.get("answer_keywords") or [
+        [evidence] for evidence in item["expected_evidence"]
+    ]
+    text = normalize(answer)
+
+    matched = [
+        group for group in groups
+        if any(normalize(option) in text for option in group)
+    ]
+    return len(matched), len(groups)
 
 
 def evaluate():
@@ -17,11 +30,8 @@ def evaluate():
         print(f"Answer: {answer}")
 
         if item["answerable"]:
-            found = check_evidence(
-                [{"text": answer}], item["expected_evidence"]
-            )["matched_evidence"]
-            total = len(item["expected_evidence"])
-            print(f"Evidence in answer: {len(found)}/{total} -> {found}")
+            matched, total = check_answer(answer, item)
+            print(f"Answer check: {matched}/{total}")
 
 
 if __name__ == "__main__":

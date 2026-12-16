@@ -2,7 +2,7 @@ from pathlib import Path
 from uuid import uuid4
 from app.ingestion.loader import extract_text_from_pdf
 from app.ingestion.text_cleaner import clean_text
-from app.ingestion.chunker import split_text_into_chunks
+from app.ingestion.chunker import split_text_by_sections
 from app.ingestion.embedder import generate_embeddings
 from app.retrieval.vector_store import create_collection, store_chunks
 
@@ -37,7 +37,7 @@ def process_uploaded_pdf(filename: str, file_content: bytes) -> dict:
 
             cleaned_text = clean_text(page["text"])
 
-            page_chunks = split_text_into_chunks(cleaned_text)
+            page_chunks = split_text_by_sections(cleaned_text)
 
             for chunk_index, chunk_text in enumerate(
                 page_chunks,
