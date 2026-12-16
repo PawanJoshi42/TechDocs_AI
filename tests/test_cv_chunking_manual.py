@@ -2,7 +2,7 @@ from app.ingestion.loader import extract_text_from_pdf
 from app.ingestion.text_cleaner import clean_text
 from app.ingestion.chunker import split_text_into_chunks
 
-PDF_PATH = "data/uploads/Demo_CV.pdf"
+PDF_PATH = "data/uploads/90e195fa61a64b0b9adf0ff58d898733.pdf"
 
 document = extract_text_from_pdf(PDF_PATH)
 

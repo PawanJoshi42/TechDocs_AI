@@ -9,26 +9,30 @@ def load_dataset():
     with open(DATASET_PATH, "r", encoding="utf-8") as file:
         return json.load(file)
 
+def normalize(text: str) -> str:
+    for dash in ["\u2010", "\u2011", "\u2012", "\u2013", "\u2014"]:
+        text = text.replace(dash, "-")
+    return text.lower()
 
 def check_evidence(retrieved_chunks, expected_evidence):
     """
     Check whether expected evidence appears in retrieved chunks.
     """
 
-    retrieved_text = " ".join(
-        chunk["text"] for chunk in retrieved_chunks
-    ).lower()
+    retrieved_text = normalize(" ".join(
+    chunk["text"] for chunk in retrieved_chunks
+    ))
 
     matched_evidence = [
         evidence
         for evidence in expected_evidence
-        if evidence.lower() in retrieved_text
+        if normalize(evidence) in retrieved_text
     ]
 
     missing_evidence = [
         evidence
         for evidence in expected_evidence
-        if evidence.lower() not in retrieved_text
+        if normalize(evidence) not in retrieved_text
     ]
 
     if not expected_evidence:

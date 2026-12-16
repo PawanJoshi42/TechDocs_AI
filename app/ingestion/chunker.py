@@ -85,3 +85,38 @@ def split_text_into_chunks(
         chunks.append("\n".join(current_units))
 
     return chunks
+
+def is_heading(line: str) -> bool:
+    letters = [c for c in line if c.isalpha()]
+    return len(letters) >= 5 and line == line.upper() and len(line) <= 60
+
+
+def split_text_by_sections(
+    text: str,
+    chunk_size: int = 400,
+    overlap: int = 60,
+) -> list[str]:
+    """Split text at headings, then chunk each section separately."""
+    sections = []
+    heading, body = "", []
+
+    for line in (l.strip() for l in text.splitlines()):
+        if not line:
+            continue
+
+        if is_heading(line):
+            if body:
+                sections.append((heading, "\n".join(body)))
+            heading, body = line, []
+        else:
+            body.append(line)
+
+    if body:
+        sections.append((heading, "\n".join(body)))
+
+    chunks = []
+    for heading, body in sections:
+        for piece in split_text_into_chunks(body, chunk_size, overlap):
+            chunks.append(f"{heading}\n{piece}" if heading else piece)
+
+    return chunks
