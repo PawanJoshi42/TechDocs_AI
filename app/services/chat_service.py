@@ -2,6 +2,8 @@ from app.retrieval.retriever import retrieve_relevant_chunks
 from app.generation.prompt_builder import build_rag_prompt
 from app.generation.llm import generate_response
 
+MIN_RERANK_SCORE = -8.0
+
 def answer_question(
     query: str,
     document_id: str | None = None
@@ -18,7 +20,10 @@ def answer_question(
         document_id=document_id
     )
 
-    if not retrieved_chunks:
+    if (
+        not retrieved_chunks
+        or max(c["rerank_score"] for c in retrieved_chunks) < MIN_RERANK_SCORE
+    ):
         return {
             "answer": (
                 "I could not find relevant information "
