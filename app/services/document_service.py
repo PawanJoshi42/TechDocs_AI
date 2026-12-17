@@ -4,7 +4,12 @@ from app.ingestion.loader import extract_text_from_pdf
 from app.ingestion.text_cleaner import clean_text
 from app.ingestion.chunker import split_text_by_sections
 from app.ingestion.embedder import generate_embeddings
-from app.retrieval.vector_store import create_collection, store_chunks
+from app.retrieval.vector_store import (
+    COLLECTION_NAME,
+    create_collection,
+    get_qdrant_client,
+    store_chunks,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -86,3 +91,39 @@ def process_uploaded_pdf(filename: str, file_content: bytes) -> dict:
         raise ValueError(
             "Unable to process this PDF document."
         ) from error
+
+def list_stored_documents() -> list[dict]:
+    """List every document stored in Qdrant with its chunk count."""
+
+    client = get_qdrant_client()
+
+    if not client.collection_exists(COLLECTION_NAME):
+        return []
+
+    documents = {}
+    offset = None
+
+    while True:
+        points, offset = client.scroll(
+            collection_name=COLLECTION_NAME,
+            limit=500,
+            offset=offset,
+            with_payload=["document_id", "filename"],
+            with_vectors=False,
+        )
+
+        for point in points:
+            document = documents.setdefault(
+                point.payload["document_id"],
+                {
+                    "document_id": point.payload["document_id"],
+                    "filename": point.payload["filename"],
+                    "chunks": 0,
+                },
+            )
+            document["chunks"] += 1
+
+        if offset is None:
+            break
+
+    return list(documents.values())

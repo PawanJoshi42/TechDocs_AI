@@ -1,9 +1,17 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.services.document_service import process_uploaded_pdf
+from app.services.document_service import (
+    list_stored_documents,
+    process_uploaded_pdf,
+)
 
 router = APIRouter()
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+@router.get("")
+def get_documents():
+    return {"documents": list_stored_documents()}
 
 @router.post("/upload")
 async def upload_document(file: UploadFile = File(...)):

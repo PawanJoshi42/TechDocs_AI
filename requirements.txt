@@ -7,3 +7,5 @@ pymupdf
 qdrant-client
 sentence-transformers
 groq
+streamlit
+requests
