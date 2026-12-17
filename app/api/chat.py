@@ -16,7 +16,8 @@ class Source(BaseModel):
     filename: str
     page_number: int
     chunk_id: str
-
+    rerank_score: float
+    preview: str
 
 class ChatResponse(BaseModel):
     answer: str

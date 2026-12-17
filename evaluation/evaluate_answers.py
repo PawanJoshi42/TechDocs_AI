@@ -28,6 +28,7 @@ def evaluate():
         print(f"Question: {item['question']}")
         print(f"Should be answerable: {item['answerable']}")
         print(f"Answer: {answer}")
+        print(f"Sources returned: {len(result['sources'])}")
 
         if item["answerable"]:
             matched, total = check_answer(answer, item)

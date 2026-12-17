@@ -1,8 +1,26 @@
+import json
+
 from app.retrieval.retriever import retrieve_relevant_chunks
 from app.generation.prompt_builder import build_rag_prompt
 from app.generation.llm import generate_response
 
+# Below this, no chunk is even loosely related to the question.
 MIN_RERANK_SCORE = -8.0
+
+
+def parse_llm_output(raw: str, chunk_count: int):
+    """Return (answer, used source numbers). Fall back to all sources."""
+    try:
+        data = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+        answer = str(data["answer"]).strip()
+        used = [
+            i for i in data.get("used_sources", [])
+            if isinstance(i, int) and 1 <= i <= chunk_count
+        ]
+        return answer, used
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return raw, list(range(1, chunk_count + 1))
+
 
 def answer_question(
     query: str,
@@ -39,21 +57,19 @@ def answer_question(
     )
 
     # Generate the answer using Groq.
-    answer = generate_response(prompt)
+    raw_answer = generate_response(prompt)
+    answer, used_numbers = parse_llm_output(
+        raw_answer, len(retrieved_chunks)
+    )
 
-    # Collect unique source references.
-    
-    
-    # Build source references directly from retrieved chunks.
+    # Only the chunks the LLM reported using become sources.
+    used_chunks = [retrieved_chunks[i - 1] for i in used_numbers]
+
     sources = []
     seen_sources = set()
 
-    for chunk in retrieved_chunks:
-        source_key = (
-            chunk["document_id"],
-            chunk["filename"],
-            chunk["page_number"]
-        )
+    for chunk in used_chunks:
+        source_key = chunk["chunk_id"]
 
         if source_key not in seen_sources:
             seen_sources.add(source_key)
@@ -62,12 +78,12 @@ def answer_question(
                 "document_id": chunk["document_id"],
                 "filename": chunk["filename"],
                 "page_number": chunk["page_number"],
-                "chunk_id": chunk["chunk_id"]
+                "chunk_id": chunk["chunk_id"],
+                "rerank_score": round(chunk["rerank_score"], 2),
+                "preview": chunk["text"][:120]
             })
 
     return {
-        "answer":answer,
-        "sources":sources
+        "answer": answer,
+        "sources": sources
     }
-
-
