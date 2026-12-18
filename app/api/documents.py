@@ -1,8 +1,10 @@
+import re
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.services.document_service import process_uploaded_pdf
 from app.services.document_service import (
     list_stored_documents,
     process_uploaded_pdf,
+    delete_document
 )
 
 router = APIRouter()
@@ -59,3 +61,21 @@ async def upload_document(file: UploadFile = File(...)):
 
     finally:
         await file.close()
+
+@router.delete("/{document_id}")
+def remove_document(document_id: str):
+
+    # The ID is used in a file path, so only allow safe characters.
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", document_id):
+        raise HTTPException(status_code=400, detail="Invalid document ID.")
+
+    deleted_chunks = delete_document(document_id)
+
+    if deleted_chunks == 0:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    return {
+        "message": "Document deleted.",
+        "document_id": document_id,
+        "deleted_chunks": deleted_chunks,
+    }

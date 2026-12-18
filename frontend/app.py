@@ -27,6 +27,9 @@ def fetch_documents():
     response.raise_for_status()
     return response.json()["documents"]
 
+def delete_document(document_id):
+    response = requests.delete(f"{API_URL}/documents/{document_id}", timeout=30)
+    response.raise_for_status()
 
 def ask_question(question, document_id):
     payload = {"question": question}
@@ -74,12 +77,20 @@ with st.sidebar:
     }
 
     choice = st.selectbox("Ask about", [ALL_DOCUMENTS] + list(options))
+    selected_id = options.get(choice)  # None = all documents
+
+    if selected_id:
+        confirm = st.checkbox("Confirm delete")
+        if st.button("Delete document", disabled=not confirm):
+            try:
+                delete_document(selected_id)
+                st.rerun()
+            except requests.RequestException as error:
+                st.error(f"Delete failed: {error}")
 
     if st.button("Clear chat"):
         st.session_state.messages = []
         st.rerun()
-
-selected_id = options.get(choice)  # None = all documents
 
 # ---------- Chat history ----------
 for message in st.session_state.messages:

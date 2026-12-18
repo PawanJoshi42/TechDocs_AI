@@ -1,6 +1,7 @@
 from pathlib import Path
 from uuid import uuid4
 from app.ingestion.loader import extract_text_from_pdf
+from qdrant_client import models
 from app.ingestion.text_cleaner import clean_text
 from app.ingestion.chunker import split_text_by_sections
 from app.ingestion.embedder import generate_embeddings
@@ -127,3 +128,42 @@ def list_stored_documents() -> list[dict]:
             break
 
     return list(documents.values())
+
+def delete_document(document_id: str) -> int:
+    """Delete a document's chunks from Qdrant and its saved PDF.
+
+    Returns the number of chunks removed (0 if the document is unknown).
+    """
+
+    client = get_qdrant_client()
+
+    if not client.collection_exists(COLLECTION_NAME):
+        return 0
+
+    document_filter = models.Filter(
+        must=[
+            models.FieldCondition(
+                key="document_id",
+                match=models.MatchValue(value=document_id),
+            )
+        ]
+    )
+
+    chunk_count = client.count(
+        collection_name=COLLECTION_NAME,
+        count_filter=document_filter,
+        exact=True,
+    ).count
+
+    if chunk_count == 0:
+        return 0
+
+    client.delete(
+        collection_name=COLLECTION_NAME,
+        points_selector=models.FilterSelector(filter=document_filter),
+        wait=True,
+    )
+
+    (UPLOAD_DIR / f"{document_id}.pdf").unlink(missing_ok=True)
+
+    return chunk_count
