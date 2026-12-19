@@ -1,5 +1,5 @@
 from pathlib import Path
-from uuid import uuid4
+import hashlib
 from app.ingestion.loader import extract_text_from_pdf
 from qdrant_client import models
 from app.ingestion.text_cleaner import clean_text
@@ -16,6 +16,26 @@ from app.retrieval.vector_store import (
 BASE_DIR = Path(__file__).resolve().parents[2]
 UPLOAD_DIR = BASE_DIR / "data" / "uploads"
 
+def count_document_chunks(document_id: str) -> int:
+    """Return how many chunks are stored for a document (0 if none)."""
+
+    client = get_qdrant_client()
+
+    if not client.collection_exists(COLLECTION_NAME):
+        return 0
+
+    return client.count(
+        collection_name=COLLECTION_NAME,
+        count_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id),
+                )
+            ]
+        ),
+        exact=True,
+    ).count
 
 def process_uploaded_pdf(filename: str, file_content: bytes) -> dict:
     """
@@ -25,10 +45,21 @@ def process_uploaded_pdf(filename: str, file_content: bytes) -> dict:
 
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-    unique_filename = f"{uuid4().hex}.pdf"
-    file_path = UPLOAD_DIR / unique_filename
+    # The ID comes from the file's content, so the same file always
+    # gets the same ID and duplicates can be detected.
+    document_id = hashlib.sha256(file_content).hexdigest()[:32]
 
-    document_id = unique_filename.replace(".pdf", "")
+    existing_chunks = count_document_chunks(document_id)
+
+    if existing_chunks > 0:
+        return {
+            "document_id": document_id,
+            "filename": filename,
+            "total_chunks": existing_chunks,
+            "already_exists": True,
+        }
+
+    file_path = UPLOAD_DIR / f"{document_id}.pdf"
 
     file_path.write_bytes(file_content)
 
@@ -83,6 +114,7 @@ def process_uploaded_pdf(filename: str, file_content: bytes) -> dict:
             "pages_with_text": extracted_data["pages_with_text"],
             "total_chunks": len(all_chunks),
             "stored_chunks": stored_count,
+            "already_exists": False,
             "chunks": all_chunks
         }
 

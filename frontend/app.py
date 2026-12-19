@@ -60,7 +60,10 @@ with st.sidebar:
         with st.spinner("Reading and indexing the PDF..."):
             try:
                 document = upload_pdf(pdf)
-                st.success(f"Stored {document['total_chunks']} chunks.")
+                if document.get("already_exists"):
+                    st.info("This PDF is already stored. Nothing was added.")
+                else:
+                    st.success(f"Stored {document['total_chunks']} chunks.")
             except requests.RequestException as error:
                 st.error(f"Upload failed: {error}")
 

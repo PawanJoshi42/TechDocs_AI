@@ -48,8 +48,13 @@ async def upload_document(file: UploadFile = File(...)):
             file_content=file_content
         )
 
+        if result["already_exists"]:
+            message = "This PDF is already stored. Nothing was added."
+        else:
+            message = "PDF uploaded and processed successfully."
+
         return {
-            "message": "PDF uploaded and processed successfully.",
+            "message": message,
             "document": result
         }
 
